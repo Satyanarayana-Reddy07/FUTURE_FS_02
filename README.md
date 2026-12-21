@@ -12,11 +12,11 @@ HTML, CSS, JavaScript, Node.js, MongoDB Atlas, Render
 
 ## Run Locally
 1. npm install
-2. .env mongodb+srv://crmadmin:iapPXDcTANu2Jf1j@cluster0.abuvlfa.mongodb.net/minicrm?authSource=admin
+2. Create a `.env` file: `MONGO_URI=your_mongodb_connection_string`
 3. npm start
 
 ## Screenshots
-![Dashboard](dashboard.png)
-![adding a lead](adding a lead.png)
-![new lead added](new lead added.png)
-![note adding](note adding.png)
+![Dashboard](screenshot/dashboard.png)
+![adding a lead](screenshot/adding%20a%20lead.png)
+![new lead added](screenshot/new%20lead%20added.png)
+![note adding](screenshot/note%20adding.png)
