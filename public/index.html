@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mini CRM</title>
+<style>
+body{margin:0;font:15px/1.5 Verdana,sans-serif;background:#eef3f1;color:#14302b}
+header{background:#14302b;color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center}
+h1{font-size:20px;margin:0}
+main{max-width:900px;margin:auto;padding:16px}
+input,select,button{font:inherit;padding:8px;border:1px solid #9db5af;border-radius:4px}
+button{background:#0f766e;color:#fff;cursor:pointer}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.lead{background:#fff;border-left:6px solid #d97706;padding:12px;margin:10px 0}
+.lead.contacted{border-color:#2563eb}.lead.converted{border-color:#15803d}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><h1>Mini CRM</h1><button id="logout" hidden>Log out</button></header>
+<main>
+  <form id="login" class="row">
+    <input name="email" type="email" placeholder="Admin email" required>
+    <input name="password" type="password" placeholder="Password" required>
+    <button>Log in</button>
+  </form>
+  <section id="app" hidden>
+    <p id="stats"></p>
+    <form id="add" class="row">
+      <input name="name" placeholder="Name" required>
+      <input name="email" type="email" placeholder="Email" required>
+      <input name="source" placeholder="Source (Website, LinkedIn)">
+      <button>Add lead</button>
+    </form>
+    <div class="row">
+      <input id="search" placeholder="Search name or email">
+      <select id="filter"><option value="">All statuses</option><option>new</option><option>contacted</option><option>converted</option></select>
+    </div>
+    <div id="list"></div>
+  </section>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+let leads = [];
+const token = () => sessionStorage.getItem('token');
+// Stops HTML typed into a form from running on the dashboard
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+
+async function api(path, method = 'GET', body) {
+  const res = await fetch('/api' + path, {
+    method,
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token() },
+    body: body && JSON.stringify(body)
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    if (res.status === 401 && path !== '/login') logout();
+    alert(data.error);
+    throw new Error(data.error);
+  }
+  return data;
+}
+
+function show(loggedIn) {
+  $('#login').hidden = loggedIn;
+  $('#app').hidden = $('#logout').hidden = !loggedIn;
+}
+function logout() { sessionStorage.clear(); leads = []; $('#list').innerHTML = ''; show(false); }
+async function load() { leads = await api('/leads'); show(true); render(); }
+
+function render() {
+  const q = $('#search').value.toLowerCase(), f = $('#filter').value;
+  $('#stats').textContent = ['new', 'contacted', 'converted']
+    .map(s => `${s}: ${leads.filter(l => l.status === s).length}`).join(', ');
+  const shown = leads.filter(l => (!f || l.status === f) && (l.name + l.email).toLowerCase().includes(q));
+  $('#list').innerHTML = shown.map(l => `
+    <article class="lead ${l.status}" data-id="${l._id}">
+      <strong>${esc(l.name)}</strong> (${esc(l.email)}), from ${esc(l.source)}
+      <p>${esc(l.message)}</p>
+      <div class="row">
+        <select class="status">${['new', 'contacted', 'converted'].map(s => `<option ${s === l.status ? 'selected' : ''}>${s}</option>`).join('')}</select>
+        <button class="del">Delete lead</button>
+      </div>
+      <ul>${l.notes.map(n => `<li>${esc(n.text)}${n.followUp ? ` (follow up ${new Date(n.followUp).toLocaleDateString()})` : ''}</li>`).join('')}</ul>
+      <form class="note row"><input name="text" placeholder="Note" required><input name="followUp" type="date" title="Follow-up date"><button>Save note</button></form>
+    </article>`).join('') || '<p>No leads to show. Add one above.</p>';
+}
+
+const values = form => Object.fromEntries(new FormData(form));
+$('#login').onsubmit = async e => {
+  e.preventDefault();
+  sessionStorage.setItem('token', (await api('/login', 'POST', values(e.target))).token);
+  e.target.reset();
+  load();
+};
+$('#logout').onclick = logout;
+$('#add').onsubmit = async e => {
+  e.preventDefault();
+  const data = values(e.target);
+  data.source = data.source || 'Manual';
+  await api('/leads', 'POST', data);
+  e.target.reset();
+  load();
+};
+$('#search').oninput = $('#filter').onchange = render;
+
+const idOf = el => el.closest('.lead').dataset.id;
+$('#list').onchange = async e => {
+  if (!e.target.matches('.status')) return;
+  await api('/leads/' + idOf(e.target), 'PATCH', { status: e.target.value });
+  load();
+};
+$('#list').onclick = async e => {
+  if (!e.target.matches('.del') || !confirm('Delete this lead?')) return;
+  await api('/leads/' + idOf(e.target), 'DELETE');
+  load();
+};
+$('#list').onsubmit = async e => {
+  e.preventDefault();
+  await api(`/leads/${idOf(e.target)}/notes`, 'POST', values(e.target));
+  load();
+};
+if (token()) load();
+</script>
+</body>
+</html>
