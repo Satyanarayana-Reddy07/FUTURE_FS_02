@@ -1,21 +1,22 @@
-# Mini CRM (FUTURE_FS_02)
-Client lead management system built with Node.js, Express, MongoDB and HTML/CSS/JavaScript.
+# Mini CRM - Client Lead Management System
+
+Live: <https://future-fs-02-nkgj.onrender.com/>
 
 ## Features
-Admin login, lead listing with search and filter, status updates (new / contacted / converted), notes with follow-up dates, public API for website contact forms.
+- Lead listing (name, email, source, status)
+- Status updates: new / contacted / converted
+- Notes and follow-ups
 
-## Run
-1. `npm install`
-2. Copy `.env.example` to `.env` and set your own values
-3. Start MongoDB (local or Atlas)
-4. `npm start`, then open http://localhost:5000
+## Tech Stack
+HTML, CSS, JavaScript, Node.js, MongoDB Atlas, Render
 
-## Connect a contact form
-```js
-fetch('http://localhost:5000/api/leads', {
-  method: 'POST',
-  headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({ name, email, message, source: 'Portfolio' })
-});
-```
-For a live site, replace localhost with your deployed CRM URL.
+## Run Locally
+1. npm install
+2. .env mongodb+srv://crmadmin:iapPXDcTANu2Jf1j@cluster0.abuvlfa.mongodb.net/minicrm?authSource=admin
+3. npm start
+
+## Screenshots
+![Dashboard](dashboard.png)
+![adding a lead](adding a lead.png)
+![new lead added](new lead added.png)
+![note adding](note adding.png)
